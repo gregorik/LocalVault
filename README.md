@@ -1,101 +1,89 @@
-# 🛡️ LocalVault Core
+# LocalVault Core 0.1
 
-![Unreal Engine](https://img.shields.io/badge/Unreal_Engine-5.7+-blue.svg?logo=unrealengine&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
+An MIT-licensed, offline Fab cache organizer for Unreal Engine, with manual,
+checksum-verified backups. Core includes 10 of 20 commercial feature groups;
+see the [feature matrix](Plugins/LocalVault/Docs/FEATURES.md) for the exact split.
 
-The local control center for your Fab library in Unreal Engine: see what you own, what is actually on disk, what is backed up, what changed, and what can be restored into a project.
+Search your local catalog, manage tags and collections, mark wishlist entries,
+filter by storage state, back up selected payloads, verify their contents, and
+open their folders directly from the editor. Core never requests your Epic
+credentials and makes no network requests.
 
-[Watch a video on v0.1](https://www.youtube.com/watch?v=Yl1r3YHAncg) <br>
-[Watch a video on v0.2](https://www.youtube.com/watch?v=s9BQGs9g1SE)
+## Installation
 
-<br/>
+1. Download a matching Windows package from [Releases](https://github.com/gregorik/LocalVault/releases/tag/v0.1), or clone this repository.
+2. Put the package's `LocalVault` folder (or the repository's `Plugins/LocalVault` folder) in `YourProject/Plugins/`.
+3. Restart the editor and enable LocalVault Core. For source installs, use a C++ host project and the engine's supported Visual Studio C++ toolchain; Blueprint-only projects should use the matching prebuilt package.
+4. Open **Window > LocalVault**.
+5. In **Project Settings > Plugins > LocalVault Core**, choose a dedicated storage path. Restart after changing it. The default is `../LocalVaultCoreStorage`, relative to the project directory.
 
-[![LocalVault Demo](https://img.youtube.com/vi/Yl1r3YHAncg/maxresdefault.jpg)](https://www.youtube.com/watch?v=Yl1r3YHAncg)
+Windows / Unreal Engine 5.5, 5.6, 5.7, and 5.8 are the release targets.
+Prebuilt packages use 5.5.4, 5.6.1, 5.7.4, and 5.8.2 respectively; other patch
+versions or custom engine builds may require compilation from source.
+Mac and Linux are not validated or included in 0.1.
 
-<br/>
+Core and commercial LocalVault use the same module name. Install only one edition
+in a project. Use separate storage roots; do not point Core at a commercial vault.
 
-**LocalVault Core** is an essential, open-source utility plugin for Unreal Engine 5 that bridges the gap between Epic's cloud-based Fab ecosystem and your local offline development environment. 
+## Use
 
-By running a fast, local-first cache scan (Zero-API strategy), LocalVault Core gives you back ownership of your downloaded assets. Tag, filter, and permanently back up your 3D models, materials, and VFX—all without leaving the Editor.
+Download assets through the official Fab plugin, then click **Scan local cache**.
+If Fab is not loaded, Core uses the temporary `FabLibrary` folder; set **Fab Cache
+Path** when your cache lives elsewhere. Offline cache entries may have asset IDs
+as titles because account metadata is unavailable. Assets installed straight into
+project Content by Fab are not discovered by this cache-only edition.
 
-*If you have consulting and/or custom pipeline integration in mind: I offer dedicated architecture consulting for production games & projects.* 📬 Please [contact me](https://gregorigin.com/contact.html) or see my [extended portfolio](https://www.gregorigin.com/Portfolio/). 👨‍💻 
+Select one or more rows to add/remove tags or collection membership, set wishlist
+flags, or run **Back up selected**. Search and the sidebar filters combine.
+**Verify selected** reads the backup and compares it with its manifest, even if the
+original cache has been deleted. **Cancel** stops work between files; a large
+single-file copy or checksum pass may take time to finish.
 
-<br/>
+Each backup gets a unique directory containing a payload and
+`LocalVaultManifest.json`. New backups never overwrite previous snapshots.
+Core tracks the latest successful snapshot only. Previous copies and incomplete
+failed copies remain on disk for inspection; there is no automatic pruning.
+Archives are stored as opaque files, not extracted or injected into a project.
 
-## 🎯 Why LocalVault?
+Verification means that bytes matched at check time. It is an integrity check, not
+proof of publisher authenticity. The verified badge resets when the editor
+restarts. Use **Verify selected** again after external edits.
 
-With the transition to the **Fab** ecosystem, asset delivery is increasingly "on-demand," streaming directly into obscured AppData cache directories (`FFabAssetsCache`). If you need to work offline, migrate libraries to a NAS, or simply want to guarantee asset permanence, you need a local backup.
+## Persistence and upgrade
 
-**LocalVault Core** solves this by safely hooking into the engine's cache pipeline, giving you a beautiful, offline-ready interface to manage what you own.
+The catalog lives in `<vault>/.LocalVaultCore/Database.json`. Writes preserve the
+previous index as `Database.json.bak`. On the first run, an existing
+`Saved/LocalVault/Database.json` from the old OSS version is imported without
+changing that file. Malformed or unsupported indexes block writes instead of
+being replaced with an empty catalog. To recover, close the editor, preserve the
+damaged file, and restore a known-good index.
 
-<br/>
+Use one editor instance per Core vault. Linked/junction payloads and incomplete
+Fab staging downloads are excluded. Network collaboration, account sync,
+automatic backups, project restore, and version management remain commercial.
+See the [full scope](Plugins/LocalVault/Docs/FEATURES.md).
 
-## ✨ Core Features
+## Build and test
 
-* 📦 **True Offline Backups:** Extract your cached Fab assets directly to a secure, permanent directory on your hard drive. Ensure your environment megapacks and MetaHumans are safe forever.
-* 🏷️ **Persistent Tagging:** Apply custom metadata directly to your assets. Group by genre, project, or utility and instantly filter them without internet latency.
-* 🔒 **Zero-API Security:** LocalVault natively scans the engine's local cache. No Epic login required, no OAuth, and no internet connection needed once assets are downloaded.
+On Windows with PowerShell 7 and a supported engine installation:
 
-<br/>
-
-## 🚀 Installation & Setup
-
-1. **Clone or Download** the LocalVault repository.
-2. **Copy** the `LocalVault` folder into your project's `Plugins` directory (e.g., `[YourProject]/Plugins/LocalVault`).
-3. **Generate Visual Studio project files** (if it's a C++ project) and recompile, or simply open your Blueprint project and allow the engine to build the plugin.
-4. **Configure Storage:**
-   - Go to `Edit > Project Settings`.
-   - Scroll down to the `Plugins` section and select `LocalVault`.
-   - Set your **Local Vault Storage Path** to a high-capacity directory (e.g., `D:\UnrealVaultArchive`).
-
-<br/>
-
-## 📖 How to Use
-
-1. **Download Assets from Fab:** Open the official Epic Fab window inside Unreal Engine 5 and download your desired assets.
-2. **Open LocalVault:** Go to `Window > Asset Management > LocalVault Browser`.
-3. **Sync:** Click the **Sync with Epic** button. LocalVault will automatically index your `FFabAssetsCache`.
-4. **Organize:** Select assets and apply offline tags.
-5. **Backup:** Select your assets and click **Download Assets** to execute a deep, multi-threaded directory copy into your permanent storage path.
-
-<br/>
-
-## 💎 LocalVault Pro
-
-LocalVault Core provides everything you need to start securing your Fab library. For advanced enterprise features, including **Multi-User Network Support**, **Automated Nightly Backups**, **Advanced Search Syntax**, and **Direct Project Injection**, upgrade to **[LocalVault Pro on Fab.com](https://www.fab.com/sellers/GregOrigin)**. 
-
-Purchasing the Pro version directly supports the continuous development of these tools!
-
-<br/>
-
-## 🛠️ Architecture Flow
-
-```mermaid
-graph LR
-    A[Fab Cloud] -->|Streams| B[Unreal Editor]
-    B -->|Caches| C(Hidden Cache\nAppData)
-    C -->|Zero-API Scan| D[LocalVault Core]
-    D -->|Permanent Backup| E[(Secure Local Vault)]
-    
-    style A fill:#152033,stroke:#3B82F6,stroke-width:2px,color:#fff
-    style B fill:#111A27,stroke:#3B82F6,stroke-width:2px,color:#fff
-    style C fill:#111A27,stroke:#64748B,stroke-width:2px,color:#f59e0b
-    style D fill:#1E3A5F,stroke:#00E5FF,stroke-width:2px,color:#fff
-    style E fill:#1E3A5F,stroke:#00E5FF,stroke-width:2px,color:#fff
+```powershell
+pwsh ./Scripts/Test-LocalVault.ps1 -UnrealRoot 'F:/Epic Games/UE_5.5'
 ```
 
-<br/>
+The script builds an isolated plugin package and runs six editor automation tests
+using temporary data, without scanning your Fab cache. Repeat for each engine.
+The GitHub workflow checks release metadata and source boundaries; Unreal
+compilation requires a local licensed engine installation.
 
-## 🙋‍♂️ Support & Troubleshooting
+See [release notes](Plugins/LocalVault/Docs/CHANGELOG.md) for validation details
+and known limitations. Interactive editor and live Fab-download behavior still
+require a manual smoke test.
 
-If you click "Sync" and see **0 assets found**, it means your `FFabAssetsCache` is empty. You must download the asset through the official Unreal Editor Fab window at least once for LocalVault to see it.
+## License and support
 
-If backups fail, ensure your Storage Path isn't exceeding Windows' 260-character `MAX_PATH` limit, and ensure you have enough free drive space.
+[MIT](LICENSE), copyright GregOrigin / Andras Gregori. This license covers the
+plugin source and documentation, not Unreal Engine or any user's Fab assets.
 
----
-
-<div align="center">
-  <b>Built by Andras Gregori at <a href="https://gregorigin.com">GregOrigin</a></b><br>
-  <i>"Building tools that empower creators to shape worlds."</i>
-</div>
+Report issues on [GitHub](https://github.com/gregorik/LocalVault/issues).
+For consulting and custom pipeline integration, [contact GregOrigin](https://gregorigin.com).

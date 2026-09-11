@@ -1,424 +1,237 @@
-// Copyright (c) 2026 GregOrigin. All Rights Reserved.
-
+// Copyright (c) 2026 GregOrigin. SPDX-License-Identifier: MIT
 #include "SLocalVaultBrowser.h"
-#include "Widgets/Text/STextBlock.h"
+#include "Editor.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/Paths.h"
+#include "Styling/AppStyle.h"
 #include "Widgets/Input/SButton.h"
-#include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
-#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SSplitter.h"
-#include "Widgets/Colors/SColorBlock.h"
-#include "Widgets/Images/SImage.h"
-#include "Styling/AppStyle.h"
-#include "Styling/CoreStyle.h"
-#include "EditorSubsystem.h"
-#include "Editor.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Text/STextBlock.h"
 
-#define LOCTEXT_NAMESPACE "LocalVaultBrowser"
-
-void SLocalVaultBrowser::Construct(const FArguments& InArgs)
+void SLocalVaultBrowser::Construct(const FArguments&)
 {
+	if (GEditor) { Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>(); }
 	ChildSlot
 	[
-		SNew(SBorder)
-		.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
-		.BorderBackgroundColor(FLinearColor(0.015f, 0.025f, 0.045f, 1.0f)) // Deep Dark Blue Background
-		.Padding(4)
+		SNew(SBorder).Padding(12)
 		[
 			SNew(SVerticalBox)
-			
-			// Branding Header
-			+ SVerticalBox::Slot()
-			.AutoHeight()
-			.Padding(8, 8, 8, 12)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("BrandTitle", "LOCAL VAULT"))
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
-					.ColorAndOpacity(FLinearColor(0.0f, 0.7f, 1.0f, 1.0f)) // Cyan
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.VAlign(VAlign_Center)
-				.Padding(12, 0, 0, 0)
-				[
-					SNew(SColorBlock)
-					.Color(FLinearColor(0.0f, 0.4f, 0.6f, 0.3f)) // Subtle cyan line
-					.Size(FVector2D(100.0f, 1.0f))
-				]
+				SNew(STextBlock).Text(FText::FromString(TEXT("LOCALVAULT CORE  /  0.1")))
+				.Font(FAppStyle::GetFontStyle("BoldFont"))
 			]
-
-			// Toolbar
-			+ SVerticalBox::Slot()
-			.AutoHeight()
-			.Padding(5, 0, 5, 8)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				[
-					SNew(SSearchBox)
-					.HintText(LOCTEXT("SearchHint", "Search offline library (title, author, tag)..."))
-					.OnTextChanged(this, &SLocalVaultBrowser::OnSearchTextChanged)
-				]
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.Padding(8, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(FAppStyle::Get(), "PrimaryButton")
-					.Text(LOCTEXT("RefreshBtn", "Sync with Epic"))
-					.OnClicked(this, &SLocalVaultBrowser::OnRefreshClicked)
-				]
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.Padding(15, 0, 0, 0)
-				[
-					SAssignNew(TagTextBox, SEditableTextBox)
-					.HintText(LOCTEXT("TagHint", "New Tag..."))
-					.MinDesiredWidth(100.0f)
-				]
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.Padding(5, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(FAppStyle::Get(), "PrimaryButton")
-					.Text(LOCTEXT("AddTagBtn", "+ Add Tag"))
-					.OnClicked(this, &SLocalVaultBrowser::OnAddTagClicked)
-				]
+				SNew(SSearchBox).HintText(FText::FromString(TEXT("Search title, publisher, asset ID, tags, or collections")))
+				.OnTextChanged_Lambda([this](const FText& Text) { Search = Text.ToString(); RefreshAssets(); })
 			]
-			
-			// Main Content Splitter
-			+ SVerticalBox::Slot()
-			.FillHeight(1.0f)
-			.Padding(5, 0, 5, 5)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+			[
+				SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6))
+				+ SWrapBox::Slot()[ActionButton(TEXT("Scan local cache"), 0)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Back up selected"), 1)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Verify selected"), 2)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Cancel"), 3)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Open vault folder"), 4)]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+			[
+				SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6))
+				+ SWrapBox::Slot()
+				[
+					SAssignNew(MetadataText, SEditableTextBox).MinDesiredWidth(180)
+					.HintText(FText::FromString(TEXT("Tag or collection name")))
+				]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Add tag"), 5)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Remove tag"), 6)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Add to collection"), 7)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Remove from collection"), 8)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Wishlist"), 9)]
+				+ SWrapBox::Slot()[ActionButton(TEXT("Unwishlist"), 10)]
+			]
+			+ SVerticalBox::Slot().FillHeight(1)
 			[
 				SNew(SSplitter)
-				.Orientation(Orient_Horizontal)
-				
-				// Sidebar (Collections & Wishlists)
-				+ SSplitter::Slot()
-				.Value(0.2f)
+				+ SSplitter::Slot().Value(0.22f)
 				[
-					SNew(SBorder)
-					.BorderImage(FAppStyle::GetBrush("ToolPanel.DarkGroupBorder"))
-					.Padding(4)
-					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot()
-						.AutoHeight()
-						.Padding(4, 4, 4, 8)
-						[
-							SNew(STextBlock)
-							.Text(LOCTEXT("CollectionsHeader", "Collections & Wishlists"))
-							.Font(FAppStyle::GetFontStyle("BoldFont"))
-							.ColorAndOpacity(FSlateColor(FLinearColor(0.7f, 0.7f, 0.7f)))
-						]
-						+ SVerticalBox::Slot()
-						.FillHeight(1.0f)
-						[
-							SAssignNew(TagListView, SListView<TSharedPtr<FString>>)
-							.ListItemsSource(&FilteredTags)
-							.OnGenerateRow(this, &SLocalVaultBrowser::OnGenerateRowForTag)
-							.OnSelectionChanged(this, &SLocalVaultBrowser::OnTagSelectionChanged)
-							.SelectionMode(ESelectionMode::Single)
-						]
-					]
+					SAssignNew(FilterList, SListView<TSharedPtr<FString>>).ListItemsSource(&Filters)
+					.OnGenerateRow(this, &SLocalVaultBrowser::GenerateFilterRow)
+					.OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item, ESelectInfo::Type)
+					{
+						if (Item) { Filter = *Item; RefreshAssets(); }
+					})
+					.SelectionMode(ESelectionMode::Single)
 				]
-				
-				// Main List Area
-				+ SSplitter::Slot()
-				.Value(0.8f)
+				+ SSplitter::Slot().Value(0.78f)
 				[
-					SNew(SBorder)
-					.BorderImage(FAppStyle::GetBrush("ToolPanel.DarkGroupBorder"))
-					.Padding(2)
-					[
-						SAssignNew(AssetListView, SListView<TSharedPtr<FLocalVaultAssetInfo>>)
-						.ListItemsSource(&FilteredAssets)
-						.OnGenerateRow(this, &SLocalVaultBrowser::OnGenerateRowForAsset)
-						.SelectionMode(ESelectionMode::Multi)
-						.ClearSelectionOnClick(false)
-					]
+					SAssignNew(AssetList, SListView<TSharedPtr<FLocalVaultAssetInfo>>).ListItemsSource(&Assets)
+					.OnGenerateRow(this, &SLocalVaultBrowser::GenerateAssetRow)
+					.SelectionMode(ESelectionMode::Multi).ClearSelectionOnClick(false)
 				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+			[
+				SNew(STextBlock).AutoWrapText(true).Text_Lambda([this]
+				{
+					return Subsystem.IsValid() ? Subsystem->GetStatusText() : FText::FromString(TEXT("Editor subsystem unavailable."));
+				})
 			]
 		]
 	];
-
-	if (GEditor)
-	{
-		if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
-		{
-			Subsystem->OnVaultUpdated.AddRaw(this, &SLocalVaultBrowser::OnVaultUpdated);
-		}
-	}
-
-	RefreshTagList();
-	RefreshAssetList();
+	if (Subsystem.IsValid()) { UpdatedHandle = Subsystem->OnVaultUpdated.AddSP(this, &SLocalVaultBrowser::Refresh); }
+	Refresh();
 }
 
-TSharedRef<ITableRow> SLocalVaultBrowser::OnGenerateRowForAsset(TSharedPtr<FLocalVaultAssetInfo> InItem, const TSharedRef<STableViewBase>& OwnerTable)
+SLocalVaultBrowser::~SLocalVaultBrowser()
 {
-	FString DownloadStatus = InItem->bIsDownloaded ? TEXT("● LOCAL") : TEXT("○ CLOUD");
-	FLinearColor StatusColor = InItem->bIsDownloaded ? FLinearColor(0.0f, 0.8f, 1.0f, 1.0f) : FLinearColor(0.3f, 0.3f, 0.3f, 1.0f);
-
-	TSharedRef<SHorizontalBox> TagsBox = SNew(SHorizontalBox);
-	for (const FString& AssetTag : InItem->CustomTags)
-	{
-		FString AssetId = InItem->AssetId;
-		FString TagToRemove = AssetTag;
-
-		TagsBox->AddSlot()
-		.AutoWidth()
-		.Padding(0, 0, 6, 0)
-		[
-			SNew(SBorder)
-			.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
-			.BorderBackgroundColor(FLinearColor(0.0f, 0.5f, 0.8f, 0.2f)) // Subtle cyan pill background
-			.Padding(FMargin(8.0f, 2.0f))
-			.VAlign(VAlign_Center)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.Text(FText::FromString(AssetTag))
-					.Font(FAppStyle::GetFontStyle("PropertyWindow.NormalFont"))
-					.ColorAndOpacity(FSlateColor(FLinearColor(0.4f, 0.8f, 1.0f, 1.0f)))
-				]
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0, 0, 0)
-				[
-					SNew(SButton)
-					.ButtonStyle(FAppStyle::Get(), "HoverHintOnly")
-					.ContentPadding(FMargin(2.0f, 0.0f))
-					.Cursor(EMouseCursor::Hand)
-					.OnClicked_Lambda([AssetId, TagToRemove]() -> FReply
-					{
-						if (GEditor)
-						{
-							if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
-							{
-								Subsystem->RemoveCustomTagFromAsset(AssetId, TagToRemove);
-							}
-						}
-						return FReply::Handled();
-					})
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("x")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 9))
-						.ColorAndOpacity(FSlateColor(FLinearColor(1.0f, 0.4f, 0.4f, 1.0f)))
-					]
-				]
-			]
-		];
-	}
-
-	return SNew(STableRow<TSharedPtr<FLocalVaultAssetInfo>>, OwnerTable)
-		.Padding(FMargin(4.0f, 6.0f))
-		[
-			SNew(SBorder)
-			.BorderImage(FAppStyle::GetBrush("ToolPanel.DarkGroupBorder"))
-			.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.02f, 0.5f))
-			.Padding(6)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.FillWidth(0.15f)
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 15, 0)
-				[
-					SNew(STextBlock)
-					.Text(FText::FromString(DownloadStatus))
-					.Font(FAppStyle::GetFontStyle("BoldFont"))
-					.ColorAndOpacity(StatusColor)
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(0.4f)
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.Text(FText::FromString(InItem->Title))
-					.Font(FAppStyle::GetFontStyle("BoldFont"))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(0.2f)
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.Text(FText::FromString(InItem->Author))
-					.ColorAndOpacity(FSlateColor(FLinearColor(0.6f, 0.6f, 0.6f)))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(0.25f)
-				.VAlign(VAlign_Center)
-				[
-					TagsBox
-				]
-			]
-		];
+	if (Subsystem.IsValid()) { Subsystem->OnVaultUpdated.Remove(UpdatedHandle); }
 }
 
-void SLocalVaultBrowser::RefreshAssetList()
+TSharedRef<SWidget> SLocalVaultBrowser::ActionButton(const FString& Label, int32 Action)
 {
-	FilteredAssets.Empty();
-
-	if (GEditor)
-	{
-		if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
+	return SNew(SButton).Text(FText::FromString(Label))
+		.IsEnabled_Lambda([this, Action]
 		{
-			TArray<FLocalVaultAssetInfo> Assets = Subsystem->GetAllTrackedAssets();
-			for (const FLocalVaultAssetInfo& AssetInfo : Assets)
+			if (!Subsystem.IsValid()) { return false; }
+			if (Action == 3) { return Subsystem->IsOperationInProgress(); }
+			if (Action == 4) { return true; }
+			return !Subsystem->IsOperationInProgress() && (Action == 0 || !SelectedIds().IsEmpty());
+		})
+		.OnClicked_Lambda([this, Action] { return RunAction(Action); });
+}
+
+TArray<FString> SLocalVaultBrowser::SelectedIds() const
+{
+	TArray<FString> Result;
+	if (AssetList) { for (const auto& Item : AssetList->GetSelectedItems()) { if (Item) { Result.Add(Item->AssetId); } } }
+	return Result;
+}
+
+FReply SLocalVaultBrowser::RunAction(int32 Action)
+{
+	if (!Subsystem.IsValid()) { return FReply::Handled(); }
+	const TArray<FString> Ids = SelectedIds(); // broadcasts may rebuild the view during this batch
+	const FString Value = MetadataText->GetText().ToString();
+	switch (Action)
+	{
+	case 0: Subsystem->RefreshOwnedAssets(); break;
+	case 1: Subsystem->BackupAssets(Ids); break;
+	case 2: Subsystem->VerifyAssets(Ids); break;
+	case 3: Subsystem->CancelOperation(); break;
+	case 4:
+		if (IFileManager::Get().DirectoryExists(*Subsystem->GetStorageRoot())) { FPlatformProcess::ExploreFolder(*Subsystem->GetStorageRoot()); }
+		break;
+	default:
+		for (const auto& Id : Ids)
+		{
+			switch (Action)
 			{
-				bool bInclude = true;
-
-				if (!CurrentSearchText.IsEmpty())
-				{
-					bInclude = AssetInfo.Title.Contains(CurrentSearchText) ||
-					           AssetInfo.Author.Contains(CurrentSearchText);
-
-					if (!bInclude)
-					{
-						for (const FString& AssetTag : AssetInfo.CustomTags)
-						{
-							if (AssetTag.Contains(CurrentSearchText))
-							{
-								bInclude = true;
-								break;
-							}
-						}
-					}
-				}
-
-				if (bInclude)
-				{
-					FilteredAssets.Add(MakeShared<FLocalVaultAssetInfo>(AssetInfo));
-				}
-			}
-		}
-	}
-
-	if (AssetListView.IsValid())
-	{
-		AssetListView->RequestListRefresh();
-	}
-}
-
-FReply SLocalVaultBrowser::OnRefreshClicked()
-{
-	if (GEditor)
-	{
-		if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
-		{
-			Subsystem->RefreshOwnedAssets();
-			RefreshAssetList();
-		}
-	}
-	return FReply::Handled();
-}
-
-FReply SLocalVaultBrowser::OnAddTagClicked()
-{
-	FString TagToAdd;
-	if (TagTextBox.IsValid())
-	{
-		TagToAdd = TagTextBox->GetText().ToString();
-	}
-
-	if (TagToAdd.IsEmpty()) return FReply::Handled();
-
-	if (AssetListView.IsValid() && GEditor)
-	{
-		if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
-		{
-			TArray<TSharedPtr<FLocalVaultAssetInfo>> SelectedItems = AssetListView->GetSelectedItems();
-			for (auto& Item : SelectedItems)
-			{
-				Subsystem->AddCustomTagToAsset(Item->AssetId, TagToAdd);
-			}
-			
-			if (TagTextBox.IsValid())
-			{
-				TagTextBox->SetText(FText::GetEmpty());
+			case 5: Subsystem->AddCustomTagToAsset(Id, Value); break;
+			case 6: Subsystem->RemoveCustomTagFromAsset(Id, Value); break;
+			case 7: Subsystem->AddAssetToCollection(Id, Value); break;
+			case 8: Subsystem->RemoveAssetFromCollection(Id, Value); break;
+			case 9: Subsystem->SetAssetWishlistState(Id, true); break;
+			case 10: Subsystem->SetAssetWishlistState(Id, false); break;
 			}
 		}
 	}
 	return FReply::Handled();
 }
 
-void SLocalVaultBrowser::OnVaultUpdated()
+TSharedRef<ITableRow> SLocalVaultBrowser::GenerateAssetRow(TSharedPtr<FLocalVaultAssetInfo> Item, const TSharedRef<STableViewBase>& Owner)
 {
-	RefreshTagList();
-	RefreshAssetList();
-}
-
-void SLocalVaultBrowser::OnSearchTextChanged(const FText& InFilterText)
-{
-	CurrentSearchText = InFilterText.ToString();
-	RefreshAssetList();
-}
-
-TSharedRef<ITableRow> SLocalVaultBrowser::OnGenerateRowForTag(TSharedPtr<FString> InItem, const TSharedRef<STableViewBase>& OwnerTable)
-{
-	return SNew(STableRow<TSharedPtr<FString>>, OwnerTable)
-		.Padding(FMargin(4.0f, 6.0f))
-		[
-			SNew(STextBlock)
-			.Text(FText::FromString(*InItem))
-			.Font(FAppStyle::GetFontStyle("PropertyWindow.NormalFont"))
-			.ColorAndOpacity(FSlateColor(FLinearColor(0.8f, 0.9f, 1.0f, 1.0f)))
-		];
-}
-
-void SLocalVaultBrowser::OnTagSelectionChanged(TSharedPtr<FString> InItem, ESelectInfo::Type SelectInfo)
-{
-	if (InItem.IsValid())
+	const FString State = Item->bBackupVerified ? TEXT("Verified this session") :
+		(!Item->BackupPath.IsEmpty() ? TEXT("Backup needs verification") : (Item->bIsDownloaded ? TEXT("Local only") : TEXT("Source missing")));
+	const auto FolderButton = [](const FString& Label, const FString& Path) -> TSharedRef<SWidget>
 	{
-		if (*InItem == TEXT("All Assets"))
-		{
-			CurrentSearchText = TEXT("");
-		}
-		else
-		{
-			CurrentSearchText = *InItem;
-		}
-		RefreshAssetList();
-	}
-}
-
-void SLocalVaultBrowser::RefreshTagList()
-{
-	FilteredTags.Empty();
-	FilteredTags.Add(MakeShared<FString>(TEXT("All Assets")));
-
-	if (GEditor)
-	{
-		if (ULocalVaultSubsystem* Subsystem = GEditor->GetEditorSubsystem<ULocalVaultSubsystem>())
-		{
-			TArray<FString> Tags = Subsystem->GetAllUniqueTags();
-			for (const FString& AssetTag : Tags)
+		return SNew(SButton).Text(FText::FromString(Label)).IsEnabled(!Path.IsEmpty())
+			.OnClicked_Lambda([Path]
 			{
-				FilteredTags.Add(MakeShared<FString>(AssetTag));
-			}
-		}
-	}
-
-	if (TagListView.IsValid())
-	{
-		TagListView->RequestListRefresh();
-	}
+				const FString Folder = IFileManager::Get().DirectoryExists(*Path) ? Path : FPaths::GetPath(Path);
+				if (!Folder.IsEmpty() && IFileManager::Get().DirectoryExists(*Folder)) { FPlatformProcess::ExploreFolder(*Folder); }
+				return FReply::Handled();
+			});
+	};
+	return SNew(STableRow<TSharedPtr<FLocalVaultAssetInfo>>, Owner).Padding(8)
+	[
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).Text(FText::FromString((Item->bIsWishlisted ? TEXT("[Wishlist] ") : TEXT("")) + Item->Title))
+			.Font(FAppStyle::GetFontStyle("BoldFont"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3)
+		[
+			SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(State + TEXT("  |  ") + Item->Author))
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(
+				TEXT("Tags: ") + FString::Join(Item->CustomTags, TEXT(", ")) +
+				TEXT("    Collections: ") + FString::Join(Item->Collections, TEXT(", "))))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[FolderButton(TEXT("Source folder"), Item->LocalPath)]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[FolderButton(TEXT("Backup folder"), Item->BackupPath)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FLinearColor(1.f, 0.45f, 0.2f))
+			.Text(FText::FromString(Item->LastOperationError))
+		]
+	];
 }
 
-#undef LOCTEXT_NAMESPACE
+TSharedRef<ITableRow> SLocalVaultBrowser::GenerateFilterRow(TSharedPtr<FString> Item, const TSharedRef<STableViewBase>& Owner)
+{
+	return SNew(STableRow<TSharedPtr<FString>>, Owner).Padding(6)[SNew(STextBlock).Text(FText::FromString(*Item))];
+}
+
+void SLocalVaultBrowser::Refresh()
+{
+	Filters.Reset();
+	for (const TCHAR* Name : {TEXT("All assets"), TEXT("Local payload"), TEXT("Backed up"), TEXT("Needs verification"), TEXT("Wishlist")})
+	{ Filters.Add(MakeShared<FString>(Name)); }
+	if (Subsystem.IsValid())
+	{
+		for (const auto& AssetTag : Subsystem->GetAllUniqueTags()) { Filters.Add(MakeShared<FString>(TEXT("Tag: ") + AssetTag)); }
+		for (const auto& Name : Subsystem->GetAllCollections()) { Filters.Add(MakeShared<FString>(TEXT("Collection: ") + Name)); }
+	}
+	if (!Filters.ContainsByPredicate([this](const auto& Item) { return *Item == Filter; })) { Filter = TEXT("All assets"); }
+	FilterList->RequestListRefresh();
+	for (const auto& Item : Filters) { if (*Item == Filter) { FilterList->SetSelection(Item); break; } }
+	RefreshAssets();
+}
+
+void SLocalVaultBrowser::RefreshAssets()
+{
+	const TArray<FString> Selection = SelectedIds();
+	Assets.Reset();
+	if (Subsystem.IsValid())
+	{
+		for (const auto& Asset : Subsystem->GetAllTrackedAssets())
+		{
+			const FString Haystack = Asset.Title + TEXT(" ") + Asset.Author + TEXT(" ") + Asset.AssetId +
+				TEXT(" ") + FString::Join(Asset.CustomTags, TEXT(" ")) + TEXT(" ") + FString::Join(Asset.Collections, TEXT(" "));
+			if (!Search.IsEmpty() && !Haystack.Contains(Search)) { continue; }
+			if (Filter == TEXT("Local payload") && !Asset.bIsDownloaded) { continue; }
+			if (Filter == TEXT("Backed up") && Asset.BackupPath.IsEmpty()) { continue; }
+			if (Filter == TEXT("Needs verification") && (Asset.BackupPath.IsEmpty() || Asset.bBackupVerified)) { continue; }
+			if (Filter == TEXT("Wishlist") && !Asset.bIsWishlisted) { continue; }
+			if (Filter.StartsWith(TEXT("Tag: ")) && !Asset.CustomTags.Contains(Filter.Mid(5))) { continue; }
+			if (Filter.StartsWith(TEXT("Collection: ")) && !Asset.Collections.Contains(Filter.Mid(12))) { continue; }
+			Assets.Add(MakeShared<FLocalVaultAssetInfo>(Asset));
+		}
+	}
+	AssetList->ClearSelection();
+	AssetList->RequestListRefresh();
+	for (const auto& Item : Assets) { if (Selection.Contains(Item->AssetId)) { AssetList->SetItemSelection(Item, true); } }
+}

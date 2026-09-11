@@ -1,11 +1,8 @@
-// Copyright (c) 2026 GregOrigin. All Rights Reserved.
-
+// Copyright (c) 2026 GregOrigin. SPDX-License-Identifier: MIT
 #include "LocalVaultSettings.h"
-
 ULocalVaultSettings::ULocalVaultSettings()
 {
 	CategoryName = TEXT("Plugins");
-	SectionName  = TEXT("LocalVault");
-
-	bAutoCheckForUpdates = true;
+	LocalVaultStoragePath.Path = TEXT("../LocalVaultCoreStorage");
+	bScanCacheOnStartup = false;
 }

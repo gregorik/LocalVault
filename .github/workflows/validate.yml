@@ -1,0 +1,12 @@
+name: Validate OSS release
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release scope and metadata
+        shell: pwsh
+        run: ./Scripts/Check-Release.ps1

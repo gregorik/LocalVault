@@ -1,31 +1,17 @@
 {
-	"FileVersion": 3,
-	"Version": 1,
-	"VersionName": "1.0",
-	"FriendlyName": "LocalVault Core",
-	"Description": "Take control of your library. Instant offline search and custom tagging for your Fab portfolio. Upgrade to Pro for secure local backups and bulk downloading.",
-	"Category": "Asset Management",
-	"CreatedBy": "GregOrigin",
-	"CreatedByURL": "",
-	"DocsURL": "",
-	"MarketplaceURL": "",
-	"SupportURL": "",
-	"EngineVersion": "5.7.0",
-	"CanContainContent": true,
-	"IsBetaVersion": false,
-	"IsExperimentalVersion": false,
-	"Installed": false,
-	"Modules": [
-		{
-			"Name": "LocalVault",
-			"Type": "Editor",
-			"LoadingPhase": "Default"
-		}
-	],
-	"Plugins": [
-		{
-			"Name": "Fab",
-			"Enabled": true
-		}
-	]
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1",
+  "FriendlyName": "LocalVault Core",
+  "Description": "Offline Fab cache browsing, search, tags, collections, wishlist, and manual checksum-verified backups. Open source under MIT.",
+  "Category": "Asset Management",
+  "CreatedBy": "GregOrigin",
+  "CreatedByURL": "https://gregorigin.com",
+  "DocsURL": "https://github.com/gregorik/LocalVault#readme",
+  "SupportURL": "https://github.com/gregorik/LocalVault/issues",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "Installed": false,
+  "SupportedTargetPlatforms": ["Win64"],
+  "Modules": [{"Name": "LocalVault", "Type": "Editor", "LoadingPhase": "PostEngineInit", "PlatformAllowList": ["Win64"]}]
 }
