@@ -1,17 +1,28 @@
 {
   "FileVersion": 3,
-  "Version": 1,
-  "VersionName": "0.1",
+  "Version": 2,
+  "VersionName": "0.2",
   "FriendlyName": "LocalVault Core",
-  "Description": "Offline Fab cache browsing, search, tags, collections, wishlist, and manual checksum-verified backups. Open source under MIT.",
+  "Description": "Open-source offline Unreal Engine asset vault and header-only compatibility checker (UE 5.5-5.9, Win64). Scan the local Fab cache, import local asset folders, organize with tags, collections, and wishlist, run manual SHA-1 checksum-verified backups with v3 manifests, and inspect .uasset/.umap engine compatibility without loading UObjects. MIT licensed.",
   "Category": "Asset Management",
   "CreatedBy": "GregOrigin",
   "CreatedByURL": "https://gregorigin.com",
   "DocsURL": "https://github.com/gregorik/LocalVault#readme",
   "SupportURL": "https://github.com/gregorik/LocalVault/issues",
   "CanContainContent": false,
-  "IsBetaVersion": true,
+  "IsBetaVersion": false,
   "Installed": false,
-  "SupportedTargetPlatforms": ["Win64"],
-  "Modules": [{"Name": "LocalVault", "Type": "Editor", "LoadingPhase": "PostEngineInit", "PlatformAllowList": ["Win64"]}]
+  "SupportedTargetPlatforms": [
+    "Win64"
+  ],
+  "Modules": [
+    {
+      "Name": "LocalVault",
+      "Type": "Editor",
+      "LoadingPhase": "PostEngineInit",
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    }
+  ]
 }

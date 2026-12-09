@@ -1,38 +1,36 @@
-# Release 0.1 validation
+# Release 0.2 validation
 
-Verified on Windows on 2026-09-11 against the final release source.
+Verified on Windows (Win64) on 2026-12-09 against the final release source.
 
 | Engine installation | BuildPlugin / Win64 editor binary | Automation |
 | --- | --- | --- |
-| 5.5.4, changelist 40574608 | Pass | 6/6; 0 warnings, failures, or skipped tests |
-| 5.6.1, changelist 44394996 | Pass | 6/6; 0 warnings, failures, or skipped tests |
-| 5.7.4, changelist 51494982 | Pass | 6/6; 0 warnings, failures, or skipped tests |
-| 5.8.2, changelist 56702186 | Pass | 6/6; 0 warnings, failures, or skipped tests |
+| 5.5.4, changelist 40574608 | Pass (0 LocalVault warnings) | 10/10; 0 failures, 0 skipped |
+| 5.6.1, changelist 44394996 | Pass (0 LocalVault warnings) | 10/10; 0 failures, 0 skipped |
+| 5.7.4, changelist 51494982 | Pass (0 LocalVault warnings) | 10/10; 0 failures, 0 skipped |
+| 5.8.4, changelist 58902052 | Pass (0 LocalVault warnings) | 10/10; 0 failures, 0 skipped |
+| 5.9.0, changelist 60738873 | Pass (0 LocalVault warnings) | 10/10; 0 failures, 0 skipped |
 
-The six tests cover directory backup and v3 manifests, single-file tampering and
-wrong-asset manifests, repeated backup preservation and cancellation, overlapping
-and missing paths, legacy index/organization decoding and corruption rejection,
-and incomplete Fab cache/staging exclusion.
+The ten `LocalVault.Core.*` tests cover:
+1. Directory backup, v3 manifests, and verification after source removal (`BackupAndManifestRoundTrip`)
+2. Single-file tampering, missing payload, and wrong-asset manifest rejection (`DetectsTamperingAndWrongManifest`)
+3. Repeated backup snapshot preservation and safe cancellation (`RepeatedBackupPreservesPreviousBytes`)
+4. Overlapping and missing source path rejection (`RejectsOverlappingAndMissingSources`)
+5. Legacy OSS, Core 0.1 (`v1`), and Core 0.2 (`v2`) catalog decoding and corruption rejection (`DatabaseMigrationAndCorruption`)
+6. Incomplete `.partial` and BuildPatch staging cache exclusion (`ExcludesIncompleteFabCache`)
+7. Deterministic local folder ID normalization (`LocalFolderIdIsDeterministic`)
+8. Read-only package header inspection: non-package magic, cooked/unversioned, and too-new UE5 versions (`PackageInspectorReadsHeadersSafely`)
+9. UE 5.5–5.9 engine version table parity with the running engine (`EngineVersionTableMatchesRunningEngine`)
+10. Payload compatibility check handling non-package, cooked, and too-new files (`CompatibilityCheckOnPayload`)
 
-The automation uses isolated temporary files and catalogs. It never scans the
-machine's real Fab cache. Release packaging checks every packaged source file
-against the checkout before creating the binary archives.
+The automation uses isolated temporary files and catalogs and never scans the machine's real Fab cache.
 
-Unreal 5.7 selected the installed VS 2026 compiler and emitted a non-preferred
-compiler warning plus deprecation warnings from engine headers. Compilation and
-the six tests succeeded. Other release builds used the installed VS 2022
-toolchains. These are native Win64 builds, not evidence of Mac/Linux support.
-
-Not verified: interactive Slate behavior, a real Fab download, process termination
-during a copy, shared-vault concurrent editing, or Mac/Linux. Core supports one
-editor instance per vault. A successful checksum validates bytes at check time,
-not the authenticity or completeness of an upstream asset download.
+Not verified by headless automation: interactive Slate rendering, live Fab downloads, process termination mid-copy, shared-vault concurrent editing, or Mac/Linux. Core supports one editor instance per vault.
 
 Reproduce from the repository with PowerShell 7:
 
 ```powershell
-foreach ($version in '5.5','5.6','5.7','5.8') {
-    ./Scripts/Test-LocalVault.ps1 -UnrealRoot "F:/Epic Games/UE_$version"
-}
 ./Scripts/Check-Release.ps1
+foreach ($version in '5.5','5.6','5.7','5.8','5.9') {
+    ./Scripts/Test-LocalVault.ps1 -UnrealRoot "C:/Program Files/Epic Games/UE_$version"
+}
 ```

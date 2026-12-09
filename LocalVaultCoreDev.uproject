@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.7",
+	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "",
+	"Description": "LocalVault Core 0.2 development and test host",
 	"Plugins": [
 		{
 			"Name": "LocalVault",

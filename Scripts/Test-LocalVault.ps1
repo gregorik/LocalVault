@@ -5,11 +5,11 @@ param(
     [string]$PackagePath
 )
 $ErrorActionPreference = 'Stop'
-if (-not $IsWindows) { throw 'The 0.1 release is validated on Windows only.' }
+if (-not $IsWindows) { throw 'The 0.2 release is validated on Windows only.' }
 $repo = Split-Path $PSScriptRoot
 $engine = Get-Content (Join-Path $UnrealRoot 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
 $version = "$($engine.MajorVersion).$($engine.MinorVersion)"
-if ($version -notin @('5.5', '5.6', '5.7', '5.8')) { throw "Unsupported engine: $version" }
+if ($version -notin @('5.5', '5.6', '5.7', '5.8', '5.9')) { throw "Unsupported engine: $version" }
 $run = Join-Path $repo "Saved/Tests-$version-$([Guid]::NewGuid().ToString('N'))"
 if (-not $PackagePath) { $PackagePath = Join-Path $run 'Package' }
 if (-not $SkipBuild) {
@@ -42,7 +42,7 @@ $report = Join-Path $run 'Reports'
 & (Join-Path $UnrealRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe') $hostFile -Unattended -NullRHI -NoSplash -NoSound '-ExecCmds=Automation RunTests LocalVault.Core.;Quit' '-TestExit=Automation Test Queue Empty' "-ReportExportPath=$report"
 if ($LASTEXITCODE -ne 0) { throw "Editor failed. Reports: $report" }
 $result = Get-Content (Join-Path $report 'index.json') -Raw | ConvertFrom-Json
-if ($result.failed -ne 0 -or $result.succeeded -ne 6 -or $result.notRun -gt 0) {
-    throw "Expected 6 passing tests. Reports: $report"
+if ($result.failed -ne 0 -or $result.succeeded -ne 10 -or $result.notRun -gt 0) {
+    throw "Expected 10 passing tests (got succeeded=$($result.succeeded), failed=$($result.failed), notRun=$($result.notRun)). Reports: $report"
 }
-Write-Host "PASS: UE $version, 6/6 tests. Package: $PackagePath; Reports: $report"
+Write-Host "PASS: UE $version ($($engine.MajorVersion).$($engine.MinorVersion).$($engine.PatchVersion), CL $($engine.Changelist)), 10/10 tests. Package: $PackagePath; Reports: $report"

@@ -2,13 +2,35 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalVault Core 0.1</title>
-<style>body{font:17px/1.65 system-ui;margin:3rem auto;padding:0 1.5rem;max-width:760px;background:#101820;color:#e6edf3}a{color:#62ccff}code{color:#b0e5ff}</style>
-<h1>LocalVault Core 0.1</h1>
-<p>Offline Fab cache organization and manual, checksum-verified backups for Unreal Engine. MIT licensed.</p>
+<title>LocalVault Core 0.2</title>
+<style>
+  body { font: 17px/1.65 system-ui, -apple-system, sans-serif; margin: 3rem auto; padding: 0 1.5rem; max-width: 780px; background: #101820; color: #e6edf3; }
+  a { color: #62ccff; }
+  code { color: #b0e5ff; background: #182534; padding: 0.15em 0.4em; border-radius: 4px; }
+  .hero { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+  .hero img { width: 88px; height: 88px; border-radius: 50%; }
+</style>
+<div class="hero">
+  <img src="localvault-logo.png" alt="LocalVault Logo">
+  <div>
+    <h1 style="margin:0;">LocalVault Core 0.2</h1>
+    <p style="margin:0.25rem 0 0;color:#9db4c9;">Offline Unreal Engine asset vault &amp; header-only compatibility checker (UE 5.5–5.9, Win64, MIT).</p>
+  </div>
+</div>
 <h2>Quick start</h2>
-<ol><li>Install LocalVault under your project's Plugins folder.</li><li>Set storage under Project Settings &gt; Plugins &gt; LocalVault Core; restart after changing it.</li><li>Open Window &gt; LocalVault and scan the local cache.</li><li>Select rows to tag, organize, wishlist, back up, or verify.</li></ol>
-<p>Download files using the official Fab plugin first. Core makes no network requests and does not discover cloud-only ownership or asset packs installed directly into project Content.</p>
-<p>Use a dedicated Core vault with one editor instance. Each backup preserves earlier snapshots. Verification checks bytes against a manifest; it does not restore assets into a project.</p>
-<p><a href="../README.md">Installation and usage</a> · <a href="FEATURES.md">Core/commercial feature split</a> · <a href="CHANGELOG.md">Release notes</a> · <a href="https://github.com/gregorik/LocalVault/issues">Support</a></p>
+<ol>
+  <li>Copy <code>Plugins/LocalVault</code> into your project's <code>Plugins</code> folder and enable <strong>LocalVault Core</strong>.</li>
+  <li>Configure a dedicated vault directory in <strong>Project Settings &gt; Plugins &gt; LocalVault Core</strong> and restart after changing it.</li>
+  <li>Open <strong>Window &gt; LocalVault Core</strong>.</li>
+  <li>Click <strong>Scan Cache</strong> to index downloaded Fab cache payloads, or <strong>Import Folder</strong> for any local unpacked pack.</li>
+  <li>Select assets in the grid or list to back up, SHA-1 verify, run header-only UE 5.5–5.9 compatibility checks, or organize with tags, collections, and wishlist flags.</li>
+</ol>
+<p>Core 0.2 makes zero network requests and never modifies your project <code>Content/</code> or deletes files on disk. Backups write immutable snapshots with v3 manifests; verification checks byte integrity at check time.</p>
+<p>
+  <a href="../README.md">README</a> ·
+  <a href="FEATURES.md">Core vs. Commercial 1.0</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="VALIDATION.md">Validation</a> ·
+  <a href="https://github.com/gregorik/LocalVault/issues">Issues</a>
+</p>
 </html>
