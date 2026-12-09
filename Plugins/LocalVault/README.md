@@ -20,6 +20,13 @@ Scan your local Fab cache or import any unpacked asset folder (Gumroad, itch.io,
 
 See the [Core vs. Commercial 1.0 feature matrix](Docs/FEATURES.md) for the exact scope split.
 
+<div align="center">
+  <a href="https://www.youtube.com/watch?v=pO7-f5DUGp4">
+    <img src="https://img.youtube.com/vi/pO7-f5DUGp4/maxresdefault.jpg" alt="LocalVault: Take control of your Fab library — watch on YouTube" width="720" />
+  </a>
+  <p><sub>▶ <a href="https://www.youtube.com/watch?v=pO7-f5DUGp4">Watch the LocalVault overview on YouTube</a> (shows the full commercial 1.0 workflow; Core 0.2 scope is listed below)</sub></p>
+</div>
+
 ## ✨ What's new in 0.2
 
 - **1.0-inspired Editor UI & new logo** — Rebuilt Slate browser using Unreal Editor's native `FStyleColors` palette, crisp SVG icons, clickable KPI cards, Grid and List views, sort controls, filter chips, a live Details Drawer, and the new squirrel-and-acorn identity.
